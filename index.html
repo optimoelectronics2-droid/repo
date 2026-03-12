@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEMORIA — Panel Privado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #080a0f;
+    --surface:  #0d1117;
+    --panel:    #111820;
+    --border:   #1e2d3d;
+    --accent:   #00d4ff;
+    --accent2:  #7c3aed;
+    --success:  #22c55e;
+    --warn:     #f59e0b;
+    --danger:   #ef4444;
+    --text:     #e2e8f0;
+    --muted:    #4a6278;
+    --glow:     0 0 20px rgba(0,212,255,0.15);
+    --mono:     'JetBrains Mono', monospace;
+    --display:  'Syne', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid scanline overlay ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 2px,
+        rgba(0,212,255,0.012) 2px, rgba(0,212,255,0.012) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ═══════════════════════════════
+     LOGIN SCREEN
+  ═══════════════════════════════ */
+  #login-screen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .login-logo {
+    font-family: var(--display);
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(0,212,255,0.5);
+  }
+
+  .login-sub {
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .login-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2.5rem;
+    width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    box-shadow: var(--glow);
+  }
+
+  .field-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .field-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.75rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    border-radius: 6px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,255,0.1);
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 0.85rem;
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .login-error {
+    color: var(--danger);
+    font-size: 0.75rem;
+    text-align: center;
+    display: none;
+  }
+
+  /* ═══════════════════════════════
+     MAIN APP
+  ═══════════════════════════════ */
+  #app { display: none; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 1.5rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-text {
+    font-family: var(--display);
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-sub {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 6px var(--success);
+    animation: pulse 2s infinite;
+    margin-right: 6px;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .nav {
+    flex: 1;
+    padding: 1rem 0;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    padding: 0.5rem 1.25rem 0.25rem;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 1.25rem;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.8rem;
+    transition: color 0.15s, background 0.15s;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--border);
+    color: var(--muted);
+    font-size: 0.6rem;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+  .nav-item.active .nav-badge {
+    background: rgba(0,212,255,0.2);
+    color: var(--accent);
+  }
+
+  .sidebar-footer {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-repo {
+    font-size: 0.65rem;
+    color: var(--muted);
+    word-break: break-all;
+  }
+
+  /* ── Main content ── */
+  .main {
+    margin-left: 220px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Topbar ── */
+  .topbar {
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 2rem;
+    gap: 1rem;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topbar-title {
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .topbar-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .btn-sm {
+    padding: 0.4rem 0.9rem;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm.accent {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .btn-sm.accent:hover { opacity: 0.85; }
+
+  .search-bar {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.4rem 0.9rem;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    outline: none;
+    width: 220px;
+    transition: border-color 0.2s;
+  }
+  .search-bar:focus { border-color: var(--accent); }
+  .search-bar::placeholder { color: var(--muted); }
+
+  /* ── Content area ── */
+  .content {
+    flex: 1;
+    padding: 2rem;
+  }
+
+  /* ── Stats bar ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .stat-card:nth-child(2)::after { background: var(--accent2); }
+  .stat-card:nth-child(3)::after { background: var(--success); }
+  .stat-card:nth-child(4)::after { background: var(--warn); }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-family: var(--display);
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-meta {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+  }
+
+  /* ── Section header ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .section-count {
+    font-size: 0.65rem;
+    color: var(--muted);
+    background: var(--border);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .section-divider {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── File grid ── */
+  .file-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .file-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .file-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(0,212,255,0.15), var(--glow);
+    transform: translateY(-2px);
+  }
+
+  .file-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .file-info { flex: 1; min-width: 0; }
+
+  .file-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 0.2rem;
+  }
+
+  .file-meta {
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+
+  .file-badge {
+    position: absolute;
+    top: 0.75rem; right: 0.75rem;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  /* ── Log table ── */
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+  }
+
+  .log-table th {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    color: var(--muted);
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .log-table td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid rgba(30,45,61,0.5);
+    vertical-align: middle;
+  }
+
+  .log-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.6rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .tag-created  { background: rgba(34,197,94,0.15);  color: var(--success); }
+  .tag-modified { background: rgba(245,158,11,0.15); color: var(--warn);    }
+  .tag-deleted  { background: rgba(239,68,68,0.15);  color: var(--danger);  }
+  .tag-moved    { background: rgba(124,58,237,0.15); color: #a78bfa;        }
+  .tag-error    { background: rgba(239,68,68,0.2);   color: var(--danger);  }
+
+  /* ── Loader ── */
+  .loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem;
+    gap: 1rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 3rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+  /* ── Page views ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 3rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+    margin-bottom: 2rem;
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.03);
+    color: var(--accent);
+  }
+
+  .upload-zone-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 2rem; right: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 0.75rem 1.25rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    box-shadow: var(--glow);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 9998;
+    max-width: 320px;
+  }
+
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* ── Activity timeline ── */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+
+  .timeline-item {
+    display: flex;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(30,45,61,0.5);
+    align-items: flex-start;
+  }
+
+  .timeline-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 0.35rem;
+  }
+
+  .timeline-content { flex: 1; }
+  .timeline-title { font-size: 0.78rem; color: var(--text); }
+  .timeline-time { font-size: 0.65rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── Category colors ── */
+  .cat-documentos { background: rgba(0,212,255,0.1); }
+  .cat-imagenes   { background: rgba(124,58,237,0.1); }
+  .cat-videos     { background: rgba(239,68,68,0.1); }
+  .cat-audio      { background: rgba(34,197,94,0.1); }
+  .cat-codigo     { background: rgba(245,158,11,0.1); }
+  .cat-datos      { background: rgba(99,102,241,0.1); }
+  .cat-backups    { background: rgba(107,114,128,0.1); }
+  .cat-otros      { background: rgba(100,116,139,0.1); }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ LOGIN ═══════════ -->
+<div id="login-screen">
+  <div class="login-logo">MEMORIA</div>
+  <div class="login-sub"><span class="status-dot"></span>Sistema privado activo</div>
+  <div class="login-box">
+    <div>
+      <div class="field-label">🔑 Contraseña del panel</div>
+      <input class="field-input" type="password" id="panel-pass" placeholder="••••••••" autofocus>
+    </div>
+    <div>
+      <div class="field-label">📦 GitHub Token</div>
+      <input class="field-input" type="password" id="gh-token" placeholder="ghp_...">
+    </div>
+    <div>
+      <div class="field-label">🗂 Repositorio (usuario/repo)</div>
+      <input class="field-input" type="text" id="gh-repo" placeholder="usuario/mi-memoria">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Acceder al sistema</button>
+    <div class="login-error" id="login-err">⚠ Credenciales incorrectas</div>
+  </div>
+</div>
+
+<!-- ═══════════ APP ═══════════ -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">MEMORIA</div>
+      <div class="logo-sub"><span class="status-dot"></span>Sincronizado</div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">Principal</div>
+      <div class="nav-item active" onclick="showPage('dashboard', this)">
+        📊 <span>Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="showPage('actividad', this)">
+        ⚡ <span>Actividad</span>
+        <span class="nav-badge" id="act-count">—</span>
+      </div>
+
+      <div class="nav-section" style="margin-top:0.75rem">Archivos</div>
+      <div class="nav-item" onclick="showCategory('documentos', this)">📄 <span>Documentos</span> <span class="nav-badge" id="cnt-documentos">—</span></div>
+      <div class="nav-item" onclick="showCategory('imagenes', this)">🖼 <span>Imágenes</span> <span class="nav-badge" id="cnt-imagenes">—</span></div>
+      <div class="nav-item" onclick="showCategory('videos', this)">🎬 <span>Videos</span> <span class="nav-badge" id="cnt-videos">—</span></div>
+      <div class="nav-item" onclick="showCategory('audio', this)">🎵 <span>Audio</span> <span class="nav-badge" id="cnt-audio">—</span></div>
+      <div class="nav-item" onclick="showCategory('codigo', this)">💻 <span>Código</span> <span class="nav-badge" id="cnt-codigo">—</span></div>
+      <div class="nav-item" onclick="showCategory('datos', this)">🗄 <span>Datos</span> <span class="nav-badge" id="cnt-datos">—</span></div>
+      <div class="nav-item" onclick="showCategory('backups', this)">💾 <span>Backups</span> <span class="nav-badge" id="cnt-backups">—</span></div>
+      <div class="nav-item" onclick="showCategory('otros', this)">📦 <span>Otros</span> <span class="nav-badge" id="cnt-otros">—</span></div>
+
+      <div class="nav-section" style="margin-top:0.75rem">Sistema</div>
+      <div class="nav-item" onclick="showPage('upload', this)">⬆ <span>Subir archivo</span></div>
+      <div class="nav-item" onclick="doLogout()">🚪 <span>Salir</span></div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-repo" id="sb-repo">—</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-actions">
+        <input class="search-bar" placeholder="Buscar archivos..." id="search-input" oninput="searchFiles()">
+        <button class="btn-sm" onclick="refreshAll()">↻ Actualizar</button>
+        <button class="btn-sm accent" onclick="showPage('upload', null)">+ Subir</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total archivos</div>
+            <div class="stat-value" id="stat-total">—</div>
+            <div class="stat-meta">en repositorio</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tamaño total</div>
+            <div class="stat-value" id="stat-size">—</div>
+            <div class="stat-meta">almacenado</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Última sync</div>
+            <div class="stat-value" id="stat-sync" style="font-size:1.1rem;padding-top:0.4rem">—</div>
+            <div class="stat-meta" id="stat-sync-rel">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Categorías</div>
+            <div class="stat-value" id="stat-cats">—</div>
+            <div class="stat-meta">tipos detectados</div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <div class="section-title">Archivos recientes</div>
+          <div class="section-count" id="recent-count">—</div>
+          <div class="section-divider"></div>
+        </div>
+
+        <div class="file-grid" id="recent-grid">
+          <div class="loader"><div class="spinner"></div>Cargando...</div>
+        </div>
+      </div>
+
+      <!-- CATEGORY VIEW -->
+      <div class="page" id="page-category">
+        <div class="section-header">
+          <div class="section-title" id="cat-title">Archivos</div>
+          <div class="section-count" id="cat-count">—</div>
+          <div class="section-divider"></div>
+        </div>
+        <div class="file-grid" id="cat-grid">
+          <div class="loader"><div class="spinner"></div>Cargando...</div>
+        </div>
+      </div>
+
+      <!-- ACTIVIDAD -->
+      <div class="page" id="page-actividad">
+        <div class="section-header">
+          <div class="section-title">Registro de actividad</div>
+          <div class="section-count" id="log-count">—</div>
+          <div class="section-divider"></div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Evento</th>
+                <th>Archivo</th>
+                <th>Categoría</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr><td colspan="5"><div class="loader"><div class="spinner"></div>Cargando logs...</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- UPLOAD -->
+      <div class="page" id="page-upload">
+        <div class="section-header">
+          <div class="section-title">Subir archivo desde el panel</div>
+          <div class="section-divider"></div>
+        </div>
+        <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()"
+             ondragover="event.preventDefault();this.classList.add('dragover')"
+             ondragleave="this.classList.remove('dragover')"
+             ondrop="handleDrop(event)">
+          <div class="upload-zone-icon">📤</div>
+          <div>Arrastra archivos aquí o haz clic para seleccionar</div>
+          <div style="font-size:0.65rem;margin-top:0.5rem;color:var(--muted)">Todos los formatos • Se sube directamente a GitHub</div>
+        </div>
+        <input type="file" id="file-input" multiple style="display:none" onchange="uploadFiles(this.files)">
+
+        <div id="upload-list" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+      </div>
+
+      <!-- SEARCH RESULTS -->
+      <div class="page" id="page-search">
+        <div class="section-header">
+          <div class="section-title">Resultados de búsqueda</div>
+          <div class="section-count" id="search-count">—</div>
+          <div class="section-divider"></div>
+        </div>
+        <div class="file-grid" id="search-grid"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//                   ESTADO GLOBAL
+// ═══════════════════════════════════════════════════
+
+let STATE = {
+  token: null,
+  repo:  null,
+  pass:  null,
+  index: [],   // index.json cacheado
+  logs:  []
+};
+
+const PANEL_PASS_KEY = "mem_pass";
+const TOKEN_KEY      = "mem_token";
+const REPO_KEY       = "mem_repo";
+
+const ICONS = {
+  documentos: "📄", imagenes: "🖼", videos: "🎬",
+  audio: "🎵",  codigo: "💻", datos: "🗄",
+  backups: "💾", otros: "📦"
+};
+
+const COLORS = {
+  documentos: "#00d4ff", imagenes: "#a78bfa", videos: "#f87171",
+  audio:      "#4ade80",  codigo: "#fbbf24",  datos: "#818cf8",
+  backups:    "#9ca3af",  otros:  "#64748b"
+};
+
+// ═══════════════════════════════════════════════════
+//                     LOGIN
+// ═══════════════════════════════════════════════════
+
+function doLogin() {
+  const pass  = document.getElementById("panel-pass").value;
+  const token = document.getElementById("gh-token").value.trim();
+  const repo  = document.getElementById("gh-repo").value.trim();
+
+  if (!token || !repo) {
+    showError("Completa todos los campos");
+    return;
+  }
+
+  STATE.pass  = pass;
+  STATE.token = token;
+  STATE.repo  = repo;
+
+  // Guardar en sessionStorage (solo esta sesión)
+  sessionStorage.setItem(TOKEN_KEY, token);
+  sessionStorage.setItem(REPO_KEY,  repo);
+
+  document.getElementById("sb-repo").textContent = repo;
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+
+  loadAll();
+}
+
+function showError(msg) {
+  const el = document.getElementById("login-err");
+  el.textContent = "⚠ " + msg;
+  el.style.display = "block";
+  setTimeout(() => { el.style.display = "none"; }, 3000);
+}
+
+function doLogout() {
+  sessionStorage.clear();
+  location.reload();
+}
+
+// ═══════════════════════════════════════════════════
+//                   GITHUB API
+// ═══════════════════════════════════════════════════
+
+async function ghGet(path) {
+  const url = `https://api.github.com/repos/${STATE.repo}/contents/${path}`;
+  const r = await fetch(url, {
+    headers: {
+      "Authorization": `token ${STATE.token}`,
+      "Accept": "application/vnd.github.v3+json"
+    }
+  });
+  if (!r.ok) throw new Error(`GitHub ${r.status}: ${path}`);
+  return r.json();
+}
+
+async function ghPut(path, content, sha, message) {
+  const url = `https://api.github.com/repos/${STATE.repo}/contents/${path}`;
+  const body = {
+    message,
+    content: btoa(unescape(encodeURIComponent(content))),
+    branch: "main"
+  };
+  if (sha) body.sha = sha;
+  const r = await fetch(url, {
+    method: "PUT",
+    headers: {
+      "Authorization": `token ${STATE.token}`,
+      "Accept": "application/vnd.github.v3+json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+async function ghPutBinary(path, base64Content, sha, message) {
+  const url = `https://api.github.com/repos/${STATE.repo}/contents/${path}`;
+  const body = { message, content: base64Content, branch: "main" };
+  if (sha) body.sha = sha;
+  const r = await fetch(url, {
+    method: "PUT",
+    headers: {
+      "Authorization": `token ${STATE.token}`,
+      "Accept": "application/vnd.github.v3+json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+// ═══════════════════════════════════════════════════
+//                  CARGAR DATOS
+// ═══════════════════════════════════════════════════
+
+async function loadAll() {
+  try {
+    await loadIndex();
+    await loadLogs();
+    renderDashboard();
+  } catch(e) {
+    if (e.message.includes("404")) {
+      showToast("Repositorio vacío o sin index.json aún", true);
+      renderEmptyDashboard();
+    } else {
+      showToast("Error conectando a GitHub: " + e.message, true);
+    }
+  }
+}
+
+async function loadIndex() {
+  try {
+    const data = await ghGet("index.json");
+    const raw  = atob(data.content.replace(/\n/g, ""));
+    STATE.index = JSON.parse(raw);
+  } catch(e) {
+    STATE.index = [];
+  }
+}
+
+async function loadLogs() {
+  try {
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+    const data = await ghGet(`logs/${month}.json`);
+    const raw  = atob(data.content.replace(/\n/g, ""));
+    STATE.logs = JSON.parse(raw);
+  } catch(e) {
+    STATE.logs = [];
+  }
+}
+
+async function refreshAll() {
+  showToast("↻ Actualizando...");
+  await loadAll();
+  showToast("✅ Datos actualizados");
+}
+
+// ═══════════════════════════════════════════════════
+//                 RENDER DASHBOARD
+// ═══════════════════════════════════════════════════
+
+function renderDashboard() {
+  const files = STATE.index;
+
+  // Stats
+  const total     = files.length;
+  const totalSize = files.reduce((s, f) => s + (f.size || 0), 0);
+  const cats      = new Set(files.map(f => f.category)).size;
+  const lastSync  = files.length ? files.slice().sort((a,b) =>
+    new Date(b.timestamp) - new Date(a.timestamp))[0].timestamp : null;
+
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-size").textContent  = fmtSize(totalSize);
+  document.getElementById("stat-cats").textContent  = cats;
+
+  if (lastSync) {
+    const d = new Date(lastSync);
+    document.getElementById("stat-sync").textContent = d.toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"});
+    document.getElementById("stat-sync-rel").textContent = relTime(d);
+  }
+
+  // Badges nav
+  const byCat = {};
+  files.forEach(f => {
+    byCat[f.category] = (byCat[f.category] || 0) + 1;
+  });
+  Object.entries(byCat).forEach(([cat, cnt]) => {
+    const el = document.getElementById(`cnt-${cat}`);
+    if (el) el.textContent = cnt;
+  });
+
+  document.getElementById("act-count").textContent = STATE.logs.length;
+
+  // Recent files (últimos 12)
+  const recent = files.slice().sort((a,b) =>
+    new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 12);
+
+  document.getElementById("recent-count").textContent = `${recent.length} recientes`;
+  renderFileGrid("recent-grid", recent);
+}
+
+function renderEmptyDashboard() {
+  document.getElementById("stat-total").textContent = "0";
+  document.getElementById("stat-size").textContent  = "0 B";
+  document.getElementById("stat-cats").textContent  = "0";
+  document.getElementById("stat-sync").textContent  = "—";
+  document.getElementById("recent-grid").innerHTML  =
+    `<div class="empty" style="grid-column:1/-1">
+      <div class="empty-icon">🔌</div>
+      <div>USB no conectada o repositorio vacío</div>
+      <div style="margin-top:0.5rem;font-size:0.65rem">Conecta tu USB y ejecuta sync_agent.py</div>
+     </div>`;
+}
+
+function renderFileGrid(gridId, files) {
+  const grid = document.getElementById(gridId);
+  if (!files.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+      <div class="empty-icon">📭</div>Sin archivos</div>`;
+    return;
+  }
+  grid.innerHTML = files.map(f => fileCard(f)).join("");
+}
+
+function fileCard(f) {
+  const cat   = f.category || "otros";
+  const icon  = ICONS[cat] || "📦";
+  const color = COLORS[cat] || "#64748b";
+  const enc   = f.encrypted ? `<span class="file-badge tag" style="background:rgba(124,58,237,0.15);color:#a78bfa">🔐</span>` : "";
+  const link  = f.path
+    ? `https://github.com/${STATE.repo}/blob/main/${f.path}`
+    : "#";
+
+  return `
+  <div class="file-card" onclick="window.open('${link}','_blank')">
+    ${enc}
+    <div class="file-icon" style="background:${color}20">
+      <span>${icon}</span>
+    </div>
+    <div class="file-info">
+      <div class="file-name">${escHtml(f.name || "—")}</div>
+      <div class="file-meta">
+        ${fmtSize(f.size || 0)} • ${relTime(new Date(f.timestamp))}
+      </div>
+      <div class="file-meta" style="margin-top:2px;color:${color}">
+        ${cat}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+//                NAVIGATION
+// ═══════════════════════════════════════════════════
+
+function showPage(pageId, navEl) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(`page-${pageId}`).classList.add("active");
+
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  if (navEl) navEl.classList.add("active");
+
+  const titles = {
+    dashboard: "Dashboard", actividad: "Actividad",
+    upload: "Subir archivo", search: "Búsqueda"
+  };
+  document.getElementById("page-title").textContent = titles[pageId] || pageId;
+
+  if (pageId === "actividad") renderLogs();
+}
+
+function showCategory(cat, navEl) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById("page-category").classList.add("active");
+
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  if (navEl) navEl.classList.add("active");
+
+  document.getElementById("page-title").textContent = cat.charAt(0).toUpperCase() + cat.slice(1);
+
+  const files = STATE.index.filter(f => f.category === cat);
+  document.getElementById("cat-title").textContent = cat;
+  document.getElementById("cat-count").textContent  = `${files.length} archivos`;
+  renderFileGrid("cat-grid", files.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp)));
+}
+
+// ═══════════════════════════════════════════════════
+//                   LOGS
+// ═══════════════════════════════════════════════════
+
+function renderLogs() {
+  const logs   = STATE.logs.slice().reverse();
+  const tbody  = document.getElementById("log-tbody");
+  document.getElementById("log-count").textContent = `${logs.length} entradas`;
+
+  if (!logs.length) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty">Sin actividad registrada</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = logs.slice(0, 200).map(l => {
+    const ev = l.event || "unknown";
+    const ts = l.timestamp ? new Date(l.timestamp).toLocaleString("es") : "—";
+    const tagClass = `tag-${ev}`;
+    const statusColor = l.success ? "var(--success)" : "var(--danger)";
+    return `<tr>
+      <td style="color:var(--muted);font-size:0.7rem">${ts}</td>
+      <td><span class="tag ${tagClass}">${ev}</span></td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+          title="${escHtml(l.name||l.path||'')}">
+        ${escHtml(l.name || l.path?.split("/").pop() || "—")}
+      </td>
+      <td style="color:${COLORS[l.category]||'var(--muted)'}">
+        ${l.category || "—"}
+      </td>
+      <td style="color:${statusColor}">${l.success ? "✅" : "❌"}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ═══════════════════════════════════════════════════
+//                   UPLOAD
+// ═══════════════════════════════════════════════════
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById("drop-zone").classList.remove("dragover");
+  uploadFiles(e.dataTransfer.files);
+}
+
+async function uploadFiles(files) {
+  if (!files.length) return;
+  const list = document.getElementById("upload-list");
+
+  for (const file of files) {
+    const itemId = `up-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    list.innerHTML += `
+    <div id="${itemId}" style="background:var(--surface);border:1px solid var(--border);
+      border-radius:8px;padding:1rem 1.25rem">
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem">
+        <span>${escHtml(file.name)}</span>
+        <span style="color:var(--muted)">${fmtSize(file.size)}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="${itemId}-bar" style="width:0%"></div>
+      </div>
+      <div style="font-size:0.65rem;color:var(--muted);margin-top:0.4rem"
+           id="${itemId}-status">Preparando...</div>
+    </div>`;
+
+    try {
+      const cat = categorizeFile(file.name);
+      const ghPath = `files/${cat}/${file.name}`;
+
+      document.getElementById(`${itemId}-status`).textContent = "Leyendo archivo...";
+      document.getElementById(`${itemId}-bar`).style.width = "20%";
+
+      const b64 = await fileToBase64(file);
+
+      document.getElementById(`${itemId}-status`).textContent = "Subiendo a GitHub...";
+      document.getElementById(`${itemId}-bar`).style.width = "60%";
+
+      // Get SHA if exists
+      let sha;
+      try {
+        const existing = await ghGet(ghPath);
+        sha = existing.sha;
+      } catch(e) {}
+
+      await ghPutBinary(ghPath, b64, sha,
+        `[PANEL] ${file.name} — ${new Date().toISOString()}`);
+
+      document.getElementById(`${itemId}-bar`).style.width = "85%";
+      document.getElementById(`${itemId}-status`).textContent = "Actualizando índice...";
+
+      // Update index
+      const meta = {
+        name: file.name, path: ghPath, category: cat,
+        size: file.size, hash: null, encrypted: false,
+        event: "uploaded", timestamp: new Date().toISOString(),
+        extension: file.name.split(".").pop(),
+        local_path: ghPath
+      };
+      const existing = STATE.index.findIndex(f => f.path === ghPath);
+      if (existing >= 0) STATE.index[existing] = meta;
+      else STATE.index.push(meta);
+
+      let idxSha;
+      try { const r = await ghGet("index.json"); idxSha = r.sha; } catch(e) {}
+
+      await ghPut("index.json",
+        JSON.stringify(STATE.index, null, 2),
+        idxSha,
+        `[INDEX] ${file.name} — ${new Date().toISOString()}`
+      );
+
+      document.getElementById(`${itemId}-bar`).style.width = "100%";
+      document.getElementById(`${itemId}-bar`).style.background = "var(--success)";
+      document.getElementById(`${itemId}-status`).textContent = "✅ Subido correctamente";
+
+      showToast(`✅ ${file.name} subido`);
+    } catch(err) {
+      document.getElementById(`${itemId}-bar`).style.background = "var(--danger)";
+      document.getElementById(`${itemId}-status`).textContent = "❌ Error: " + err.message;
+      showToast(`❌ Error subiendo ${file.name}`, true);
+    }
+  }
+
+  renderDashboard();
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(",")[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+const FILE_EXT_MAP = {
+  documentos: [".pdf",".doc",".docx",".txt",".odt",".rtf",".md",".csv",".xlsx"],
+  imagenes:   [".jpg",".jpeg",".png",".gif",".webp",".svg",".bmp"],
+  videos:     [".mp4",".avi",".mkv",".mov",".wmv",".webm"],
+  audio:      [".mp3",".wav",".flac",".aac",".ogg",".m4a"],
+  codigo:     [".py",".js",".ts",".html",".css",".json",".sh",".yaml"],
+  datos:      [".db",".sqlite",".sql",".xml"],
+  backups:    [".zip",".tar",".gz",".7z",".bak"]
+};
+
+function categorizeFile(name) {
+  const ext = "." + name.split(".").pop().toLowerCase();
+  for (const [cat, exts] of Object.entries(FILE_EXT_MAP))
+    if (exts.includes(ext)) return cat;
+  return "otros";
+}
+
+// ═══════════════════════════════════════════════════
+//                   SEARCH
+// ═══════════════════════════════════════════════════
+
+function searchFiles() {
+  const q = document.getElementById("search-input").value.trim().toLowerCase();
+  if (!q) return;
+
+  const results = STATE.index.filter(f =>
+    (f.name||"").toLowerCase().includes(q) ||
+    (f.category||"").includes(q)
+  );
+
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById("page-search").classList.add("active");
+  document.getElementById("page-title").textContent = `"${q}"`;
+  document.getElementById("search-count").textContent = `${results.length} resultados`;
+  renderFileGrid("search-grid", results);
+}
+
+// ═══════════════════════════════════════════════════
+//                   UTILITIES
+// ═══════════════════════════════════════════════════
+
+function fmtSize(bytes) {
+  if (!bytes) return "0 B";
+  if (bytes < 1024)       return bytes + " B";
+  if (bytes < 1048576)    return (bytes/1024).toFixed(1) + " KB";
+  if (bytes < 1073741824) return (bytes/1048576).toFixed(1) + " MB";
+  return (bytes/1073741824).toFixed(2) + " GB";
+}
+
+function relTime(d) {
+  const s = (Date.now() - d) / 1000;
+  if (s < 60)   return "ahora";
+  if (s < 3600) return Math.floor(s/60) + " min";
+  if (s < 86400) return Math.floor(s/3600) + " h";
+  return Math.floor(s/86400) + " días";
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+let toastTimer;
+function showToast(msg, err = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "show" + (err ? " error" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 3500);
+}
+
+// ─── Enter en login ───
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && document.getElementById("login-screen").style.display !== "none") {
+    doLogin();
+  }
+});
+
+// ─── Restaurar sesión ───
+window.addEventListener("load", () => {
+  const t = sessionStorage.getItem(TOKEN_KEY);
+  const r = sessionStorage.getItem(REPO_KEY);
+  if (t && r) {
+    document.getElementById("gh-token").value = t;
+    document.getElementById("gh-repo").value  = r;
+  }
+});
+</script>
+</body>
+</html>
